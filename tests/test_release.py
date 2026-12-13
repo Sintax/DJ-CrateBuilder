@@ -443,3 +443,40 @@ def test_prune_local_installers_keeps_the_two_newest_builds(rel, tmp_path):
 
 def test_prune_local_installers_tolerates_a_missing_folder(rel, tmp_path):
     assert rel.prune_local_installers(str(tmp_path / "nope")) == []
+
+
+# ── yt-dlp staleness warning ──────────────────────────────────────────────────
+# YouTube changes its player every few weeks and an old yt-dlp stops being able
+# to read it. In December 2026 every Watch List download failed because the
+# last build to ship was two months old and carried an August yt-dlp.
+
+def test_ytdlp_age_reads_the_date_in_the_version(rel):
+    import datetime
+    today = datetime.date(2026, 12, 13)
+    assert rel.ytdlp_age_days("2026.8.19", today) == 116
+    assert rel.ytdlp_age_days("2026.12.12", today) == 1
+    assert rel.ytdlp_age_days("2026.12.12.1", today) == 1   # same-day hotfix
+
+
+def test_ytdlp_age_is_none_for_an_unreadable_version(rel):
+    import datetime
+    for bad in (None, "", "nightly", "2026.13.40"):
+        assert rel.ytdlp_age_days(bad, datetime.date(2026, 12, 13)) is None
+
+
+def test_shipped_ytdlp_warning_fires_past_a_month(rel):
+    import datetime
+    today = datetime.date(2026, 12, 13)
+    stale = {"build": 106, "components": {"yt-dlp": "2026.8.19"}}
+    msg = rel.shipped_ytdlp_warning(stale, today)
+    assert msg and "116 days" in msg and "2026.8.19" in msg
+
+    fresh = {"build": 107, "components": {"yt-dlp": "2026.12.12"}}
+    assert rel.shipped_ytdlp_warning(fresh, today) is None
+
+
+def test_shipped_ytdlp_warning_stays_quiet_without_facts(rel):
+    import datetime
+    today = datetime.date(2026, 12, 13)
+    assert rel.shipped_ytdlp_warning(None, today) is None
+    assert rel.shipped_ytdlp_warning({"build": 90}, today) is None

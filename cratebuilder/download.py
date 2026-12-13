@@ -233,6 +233,28 @@ def looks_age_restricted(error_text):
     return any(marker in text for marker in AGE_GATE_MARKERS)
 
 
+# What yt-dlp says when YouTube answered but served no playable audio. In
+# December 2026 YouTube changed its player and the bundled yt-dlp could no
+# longer solve the signed-in player's challenge, so every signed-in track
+# failed with these while the same tracks downloaded fine signed out.
+NO_AUDIO_MARKERS = (
+    "requested format is not available",
+    "only images are available",
+    "no video formats found",
+    "the page needs to be reloaded",
+)
+
+
+def looks_no_audio(error_text):
+    """Whether an error means YouTube served nothing downloadable.
+
+    Drives the signed-out retry: when the signed-in player stops yielding audio,
+    the anonymous one often still does, so one more rung without cookies turns a
+    whole outage into ordinary downloads."""
+    text = (error_text or "").lower()
+    return any(marker in text for marker in NO_AUDIO_MARKERS)
+
+
 # The queue's status column. A queue row is one fixed-width line and the Text
 # widget wraps nowhere and scrolls nowhere sideways, so anything a reason spends
 # beyond this is not merely untidy — it is off the right-hand edge and cannot be
@@ -550,15 +572,17 @@ class TrackDownloader:
                 self._dbg.debug(
                     f"DOWNLOAD FAIL | traceback:\n{_format_exc(payload)}")
 
-            if is_age and rung_auth and not looks_transient(clean):
+            if rung_auth and not looks_transient(clean) and (
+                    is_age or looks_no_audio(clean)):
+                tag, why = (("AGE-RETRY   ", "to bypass age gate") if is_age
+                            else ("AUDIO-RETRY ", "— signed in, no audio"))
                 self._dbg.info(
-                    f"AGE-RETRY   | {plan.title!r}  "
-                    f"Retrying without cookies to bypass age gate")
+                    f"{tag} | {plan.title!r}  Retrying without cookies {why}")
                 self._log.info(
-                    f"AGE-RETRY   | "
+                    f"{tag} | "
                     f"Title: {plan.title} | "
                     f"URL: {plan.url} | "
-                    f"Retrying without cookies to bypass age gate")
+                    f"Retrying without cookies {why}")
                 rung_auth = False
                 continue
 

@@ -402,9 +402,11 @@ def interval_label_to_seconds(value):
 BUSY_RETRY_MS = 60_000
 
 # The post-scan settle poll: how often to look, and how many looks before
-# giving up so a wedged scan cannot poll forever (150 × 2s ≈ 5 minutes).
+# giving up so a wedged scan cannot poll forever (1800 × 2s = 1 hour). The cap
+# is for a stuck scan only: a large Watch List takes well over five minutes to
+# scan, and the old 5-minute cap gave up on every scheduled run.
 SCAN_SETTLE_POLL_MS = 2000
-SCAN_SETTLE_MAX_POLLS = 150
+SCAN_SETTLE_MAX_POLLS = 1800
 
 
 def next_run_delay_ms(interval_seconds, last_run_ts, now):

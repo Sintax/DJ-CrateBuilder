@@ -94,10 +94,14 @@ def test_a_wedged_scan_is_given_up_on_rather_than_polled_forever():
     assert scan_settle_verdict(1, SCAN_SETTLE_MAX_POLLS + 1) == "give_up"
 
 
-def test_the_poll_budget_is_about_five_minutes():
-    # The cap exists to bound the wait, so the bound itself is the contract.
+def test_the_poll_budget_outlasts_a_large_watch_list_scan():
+    """The cap is only for a scan that is truly stuck.
+
+    At five minutes it gave up on every scheduled run of a real ~11-minute
+    Watch List scan, so the schedule never downloaded anything. An hour lets a
+    big list finish and still bounds a wedged one."""
     total_s = SCAN_SETTLE_MAX_POLLS * SCAN_SETTLE_POLL_MS / 1000
-    assert 240 <= total_s <= 360
+    assert 50 * 60 <= total_s <= 70 * 60
 
 
 def test_the_busy_retry_is_a_minute():

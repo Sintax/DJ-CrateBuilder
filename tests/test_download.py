@@ -12,7 +12,7 @@ from cratebuilder.db import DownloadsDatabase
 from cratebuilder.download import (
     MAX_ATTEMPTS, NullSink, Outcome, REASON_WIDTH, TrackDownloader, TrackPlan,
     classify_download_failure, download_opts_builder, looks_age_restricted,
-    parse_percent, rung_kbps, strip_ansi,
+    looks_no_audio, parse_percent, rung_kbps, strip_ansi,
 )
 from cratebuilder.settings import CookieConfig, DownloadPolicy
 
@@ -347,6 +347,58 @@ def test_non_age_failure_never_climbs_the_age_rung(tmp_path):
     assert len(runner.calls) == 1
     assert outcome == Outcome(kind="failed", reason="unavailable",
                               title="Track 1")
+
+
+# ── the no-audio ladder: signed in, YouTube served nothing playable ──────────
+# What yt-dlp 2026.08.19 said for every signed-in track once YouTube changed its
+# player in December 2026, while the same tracks downloaded fine signed out.
+NO_FORMATS_ERRORS = [
+    "ERROR: [youtube] AfdiG40mJXA: Requested format is not available. Use "
+    "--list-formats for a list of available formats",
+    "ERROR: [youtube] Uq2e7twsYYg: The page needs to be reloaded.",
+    "Only images are available for download. use --list-formats to see them",
+]
+
+
+@pytest.mark.parametrize("error_text", NO_FORMATS_ERRORS)
+def test_no_audio_while_signed_in_retries_signed_out(tmp_path, error_text):
+    runner = FakeRunner(RuntimeError(error_text), {"title": "T"})
+    log = RecordingLog()
+    dl = _downloader(runner, cookies=_cookies(), logger=log)
+    outcome = dl.run(_plan(tmp_path), NullSink())
+
+    assert outcome.kind == "downloaded"
+    assert len(runner.calls) == 2
+    assert "cookiesfrombrowser" in runner.calls[0][0]
+    assert "cookiesfrombrowser" not in runner.calls[1][0]
+    assert any("without cookies" in m for m in log.at("info"))
+
+
+def test_no_audio_while_signed_out_is_not_retried(tmp_path):
+    runner = FakeRunner(RuntimeError(NO_FORMATS_ERRORS[0]))
+    dl = _downloader(runner, cookies=_cookies(use_cookies=False))
+    outcome = dl.run(_plan(tmp_path), NullSink())
+    assert len(runner.calls) == 1
+    assert outcome == Outcome(kind="failed", reason="format unavailable",
+                              title="Track 1")
+
+
+def test_no_audio_on_both_rungs_reports_the_signed_out_error(tmp_path):
+    runner = FakeRunner(RuntimeError(NO_FORMATS_ERRORS[0]),
+                        RuntimeError("Video unavailable"))
+    dl = _downloader(runner, cookies=_cookies())
+    outcome = dl.run(_plan(tmp_path), NullSink())
+    assert len(runner.calls) == 2
+    assert outcome == Outcome(kind="failed", reason="unavailable",
+                              title="Track 1")
+
+
+def test_a_removed_video_is_not_mistaken_for_missing_audio():
+    for text in ("Video unavailable", "Private video", TRANSIENT_WEBPAGE,
+                 "HTTP Error 404: Not Found"):
+        assert not looks_no_audio(text)
+    for text in NO_FORMATS_ERRORS:
+        assert looks_no_audio(text)
 
 
 def test_bitrate_probe_only_runs_authenticated(tmp_path):
