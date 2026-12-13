@@ -1,32 +1,32 @@
 {
   "version": "2.1",
-  "build": 106,
-  "url": "https://github.com/Sintax/DJ-CrateBuilder/releases/download/nightly/DJ-CrateBuilder-2.1.106.zip",
-  "sha256": "a7d2c8d8ca1389f1e4e269f5119689a0835e75e56359dedb8bfcc5a883fae2be",
-  "notes": "Browser extension can send a whole channel to the queue; it picks up only tracks you don't already own.",
+  "build": 107,
+  "url": "https://github.com/Sintax/DJ-CrateBuilder/releases/download/nightly/DJ-CrateBuilder-2.1.107.zip",
+  "sha256": "2383650c0f25d4763f36b8c58796f8b5bb468581b2e405b9053c37998d332366",
+  "notes": "Updated download engine for YouTube's latest change, signed-out fallback when signed-in fails, scheduled downloads wait for scans.",
   "base": 104,
-  "changes": "Browser extension can send a whole channel to the queue; it picks up only tracks you don't already own.",
+  "changes": "Updated download engine for YouTube's latest change, signed-out fallback when signed-in fails, scheduled downloads wait for scans.",
   "notice": "",
   "full_url": "https://github.com/Sintax/DJ-CrateBuilder/releases/download/nightly/DJ-CrateBuilder-full-2.1.104.zip",
   "full_sha256": "7ea33e3a8d25292379b4d43bcd85775a474bee0ba79825e796e1204237c0753b",
   "ffmpeg": {
-    "version": "9.0.2-essentials_build-www.gyan.dev+3256173f",
-    "url": "https://github.com/Sintax/DJ-CrateBuilder/releases/download/nightly/ffmpeg-9.0.2-essentials_build-www.gyan.dev_3256173f.zip",
-    "sha256": "7fbeed7470dac7a1be3c2c6b38b821a3014ca3d91de557b5a636e405f250096a"
+    "version": "9.1-essentials_build-www.gyan.dev+ed8f66cb",
+    "url": "https://github.com/Sintax/DJ-CrateBuilder/releases/download/nightly/ffmpeg-9.1-essentials_build-www.gyan.dev_ed8f66cb.zip",
+    "sha256": "7b3368f903cd28a401f37505fe8cfe2162857b31d1a0f5a28ce3b5a9fc8ab1e9"
   },
   "components": {
     "python": "3.14.7",
-    "ffmpeg": "9.0.2-essentials_build-www.gyan.dev+3256173f",
-    "yt-dlp": "2026.8.19",
-    "yt-dlp-ejs": "0.8.0",
-    "certifi": "2026.7.22",
+    "ffmpeg": "9.1-essentials_build-www.gyan.dev+ed8f66cb",
+    "yt-dlp": "2026.12.12",
+    "yt-dlp-ejs": "0.9.0",
+    "certifi": "2026.11.20",
     "pystray": "0.19.5",
-    "pillow": "12.3.0",
-    "send2trash": "2.1.0",
+    "pillow": "13.0.0",
+    "send2trash": "2.2.0",
     "mutagen": "1.48.1",
     "pywebview": "6.2.1",
-    "bottle": "0.13.4",
-    "fastapi": "0.142.2",
-    "uvicorn": "0.54.0"
+    "bottle": "0.13.5",
+    "fastapi": "0.168.0",
+    "uvicorn": "0.56.0"
   }
 }
